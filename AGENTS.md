@@ -20,6 +20,7 @@ repo-specific rules in `AGENTS.local.md`, or anywhere outside this block.
    is `todo` (skip `_TEMPLATE.md`). Set `status: claimed`, `claimed_by` and `branch` in a commit on your own
    worktree branch, then follow rules 2-5. When you open the PR set `status: in-review` and `pr`. Never merge;
    never take a plan that is not `todo`.
+8. **Own worktree.** Never edit files in the main checkout. Start every task with your own git worktree and branch (`git worktree add <path> -b <branch>`), so the branch name shows who is working on what. If the checkout already has uncommitted changes you did not make, leave them alone and say so.
 
 Tools differ: Claude Code enforces rules 2 and 3 with hooks; other CLIs rely on you following them.
 <!-- AGENT-KIT:END -->
