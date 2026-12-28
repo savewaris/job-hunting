@@ -87,7 +87,7 @@ export function createMcpServer(sql: Sql): McpServer {
   server.registerTool(
     'discover_jobs',
     {
-      description: 'Scan the target companies career pages and save new matching roles (Bangkok first). Max 50.',
+      description: 'Scan the target companies career pages and save new matching roles in Bangkok/Thailand. Max 50.',
       inputSchema: { maxNewRoles: z.number().int().min(1).max(50).optional() },
     },
     (args) => respond(() => discoverJobs(sql, args)),

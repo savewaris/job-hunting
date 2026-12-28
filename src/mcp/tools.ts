@@ -139,7 +139,7 @@ export async function funnelMetrics(sql: Sql): Promise<Metrics> {
 const DEFAULT_DISCOVER = 15;
 const MAX_DISCOVER = 50;
 
-/** Scans the enabled company career pages and saves new matching roles (Bangkok first). */
+/** Scans the enabled company career pages and saves new matching roles in Bangkok/Thailand. */
 export async function discoverJobs(sql: Sql, input: { maxNewRoles?: number } = {}) {
   const n = Math.min(Math.max(Math.trunc(input.maxNewRoles ?? DEFAULT_DISCOVER) || DEFAULT_DISCOVER, 1), MAX_DISCOVER);
   return discoverFromCompanyCareers(sql, n);
