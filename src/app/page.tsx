@@ -1,6 +1,7 @@
 import { getDb } from '@/lib/sql';
 import { listApplications } from '@/domain/applications/repo';
 import { listOpenInbox } from '@/domain/inbox/repo';
+import { locationTier } from '@/domain/scoring/fit';
 import { computeMetrics } from '@/domain/metrics/compute';
 import { getSettings } from '@/domain/settings/repo';
 import { listRecentRuns } from '@/domain/runs/repo';
@@ -40,23 +41,28 @@ export default async function DashboardPage() {
           id: i.id,
           companyName: i.companyName,
           jobTitle: i.jobTitle,
+          abroad: i.location !== null && locationTier(i.location) !== 0,
           kind: i.kind,
           prompt: i.prompt,
           payload: i.payload,
         }))}
       />
-      <CompaniesPanel companies={companies} />
       <MetricsStrip metrics={metrics} />
       <Board
         applications={applications.map((a) => ({
           id: a.id,
           companyName: a.companyName,
           jobTitle: a.jobTitle,
+          jobUrl: a.jobUrl,
+          salaryRange: a.salaryRange,
+          fit: a.fit,
           location: a.location,
+          abroad: a.location !== null && locationTier(a.location) !== 0,
           status: a.status,
           needsInput: a.needsInput,
         }))}
       />
+      <CompaniesPanel companies={companies} />
       <SettingsPanel maxDailyDrafts={settings.maxDailyDrafts} scheduleEnabled={settings.scheduleEnabled} />
     </main>
   );

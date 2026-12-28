@@ -3,10 +3,10 @@ import * as cheerio from 'cheerio';
 import type { Sql } from '@/lib/sql';
 import {
   classifyRoleStatus,
-  locationTier,
   saveDiscoveredRole,
   type DiscoveredRole,
 } from '@/domain/companies/discover';
+import { locationTier } from '@/domain/scoring/fit';
 
 export const ALERT_SOURCES = ['jobsdb', 'jobtopgun'] as const;
 export type AlertSource = (typeof ALERT_SOURCES)[number];

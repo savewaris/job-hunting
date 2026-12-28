@@ -20,6 +20,7 @@ export interface InboxItemView {
   id: string;
   companyName: string | null;
   jobTitle: string | null;
+  abroad: boolean;
   kind: 'question' | 'approval' | 'error';
   prompt: string;
   payload: Record<string, unknown>;
@@ -87,6 +88,7 @@ function ItemCard({ item }: { item: InboxItemView }) {
   const recipientEmail =
     typeof item.payload.recipientEmail === 'string' ? item.payload.recipientEmail : null;
   const applyUrl = typeof item.payload.applyUrl === 'string' ? item.payload.applyUrl : null;
+  const isPortal = item.payload.portal === true;
   const fit = item.payload.fit as { score?: number; confidence?: string; reasons?: string[] } | undefined;
   const claims = Array.isArray(item.payload.factCheck) ? (item.payload.factCheck as string[]) : [];
 
@@ -256,7 +258,7 @@ function ItemCard({ item }: { item: InboxItemView }) {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 rounded-full bg-sky-500/15 px-2 py-0.5 text-[11px] text-sky-300 hover:bg-sky-500/25"
               >
-                Company Career Form
+                {isPortal ? 'Open job page' : 'Company Career Form'}
                 <ExternalLink className="h-3 w-3" aria-hidden />
               </a>
             )}
@@ -479,7 +481,7 @@ function ItemCard({ item }: { item: InboxItemView }) {
                 resolve({ decision: 'approved', answer: draft || undefined, acknowledgeClaims: sendAnyway })
               }
             >
-              Approve
+              {recipientEmail ? 'Approve and send' : 'I applied'}
             </button>
             <button
               type="button"
@@ -528,7 +530,7 @@ function ItemCard({ item }: { item: InboxItemView }) {
                 {showFilledFields ? 'Hide Form Fields' : 'View Form Fields'}
               </button>
             )}
-            {applyUrl && !recipientEmail && (
+            {applyUrl && !recipientEmail && !isPortal && (
               <button
                 type="button"
                 className={BTN_SECONDARY}
@@ -577,25 +579,37 @@ function ItemCard({ item }: { item: InboxItemView }) {
 }
 
 export default function InboxPanel({ items }: { items: InboxItemView[] }) {
+  const local = items.filter((i) => !i.abroad);
+  const abroad = items.filter((i) => i.abroad);
   return (
     <section aria-labelledby="inbox-heading" className={PANEL}>
       <h2 id="inbox-heading" className="flex items-center gap-2 text-lg font-semibold text-slate-100">
         <InboxIcon className="h-5 w-5 text-sky-300" aria-hidden />
         Inbox
-        {items.length > 0 && (
+        {local.length > 0 && (
           <span className="rounded-full bg-sky-500/20 px-2 py-0.5 text-xs font-medium text-sky-200">
-            {items.length}
+            {local.length}
           </span>
         )}
       </h2>
-      {items.length === 0 ? (
+      {local.length === 0 ? (
         <p className="mt-3 text-sm text-slate-400">Nothing needs you</p>
       ) : (
         <ul className="mt-3 space-y-3">
-          {items.map((item) => (
+          {local.map((item) => (
             <ItemCard key={item.id} item={item} />
           ))}
         </ul>
+      )}
+      {abroad.length > 0 && (
+        <details className="mt-4">
+          <summary className="cursor-pointer text-sm text-slate-400">Jobs outside Thailand ({abroad.length})</summary>
+          <ul className="mt-3 space-y-3">
+            {abroad.map((item) => (
+              <ItemCard key={item.id} item={item} />
+            ))}
+          </ul>
+        </details>
       )}
     </section>
   );

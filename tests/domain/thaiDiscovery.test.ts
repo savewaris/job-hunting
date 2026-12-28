@@ -5,11 +5,11 @@ import { addTargetCompany, type TargetCompany } from '@/domain/companies/repo';
 import {
   classifyRoleStatus,
   discoverFromCompanyCareers,
-  locationTier,
   parseDirectCareerHtml,
   saveDiscoveredRole,
   type DiscoveredRole,
 } from '@/domain/companies/discover';
+import { locationTier } from '@/domain/scoring/fit';
 
 let sql: Sql;
 beforeEach(async () => {

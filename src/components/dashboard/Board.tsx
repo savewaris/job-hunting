@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { MapPin, BellRing } from 'lucide-react';
+import { MapPin, BellRing, ExternalLink } from 'lucide-react';
 import { callApi, BTN_PRIMARY, BTN_SECONDARY, INPUT, PANEL } from './api';
 import { SKIP_REASON_LABELS, STATUS_LABELS } from './format';
 
@@ -10,7 +10,11 @@ export interface BoardApplication {
   id: string;
   companyName: string;
   jobTitle: string;
+  jobUrl: string | null;
+  salaryRange: string | null;
+  fit: number;
   location: string | null;
+  abroad: boolean;
   status: string;
   needsInput: boolean;
 }
@@ -32,7 +36,8 @@ const SKIP_REASONS = ['too_senior', 'bad_pay', 'not_interested_company', 'wrong_
 function columnOf(app: BoardApplication): string | null {
   if (app.status === 'skipped') return null;
   // "Needs your input" is derived from open inbox items, not stored on the application.
-  if (app.needsInput) return 'needs_input';
+  // Jobs abroad stay in their own column so Thai jobs are what asks for attention.
+  if (app.needsInput && !app.abroad) return 'needs_input';
   return app.status;
 }
 
@@ -80,6 +85,22 @@ function Card({ app, showStatus }: { app: BoardApplication; showStatus: boolean 
           <MapPin className="h-3 w-3 shrink-0" aria-hidden />
           {app.location}
         </p>
+      )}
+      <p className="mt-1 text-xs text-slate-400">
+        Fit {app.fit}/5
+        {app.salaryRange && ` · ${app.salaryRange}`}
+      </p>
+      {app.jobUrl && /^https?:\/\//i.test(app.jobUrl) && (
+        <a
+          href={app.jobUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Open job: ${app.jobTitle} at ${app.companyName}`}
+          className="mt-1 inline-flex min-h-[24px] items-center gap-1 text-xs text-sky-300 hover:underline"
+        >
+          Open job
+          <ExternalLink className="h-3 w-3" aria-hidden />
+        </a>
       )}
       {app.needsInput && (
         <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs text-amber-200">
@@ -172,7 +193,7 @@ function Card({ app, showStatus }: { app: BoardApplication; showStatus: boolean 
 
 export default function Board({ applications }: { applications: BoardApplication[] }) {
   const byColumn = new Map<string, BoardApplication[]>(COLUMNS.map((c) => [c.id, []]));
-  for (const app of applications) {
+  for (const app of [...applications].sort((a, b) => Number(a.abroad) - Number(b.abroad) || b.fit - a.fit)) {
     const col = columnOf(app);
     if (col) byColumn.get(col)?.push(app);
   }

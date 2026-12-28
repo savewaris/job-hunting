@@ -195,7 +195,7 @@ describe('Slice C: ATS Career Form Inspector & Draft Preparation', () => {
       await createApplication(sql, {
         companyName: n,
         jobTitle: 'Full Stack Engineer',
-        jobUrl: `https://example.com/careers/${n}`,
+        jobUrl: `https://example.com/careers/${n}`, location: 'Bangkok',
         status: 'wishlist',
         contactMethod: { type: 'form', value: `https://example.com/careers/${n}` },
       });
@@ -206,11 +206,25 @@ describe('Slice C: ATS Career Form Inspector & Draft Preparation', () => {
     expect((await run()).drafted).toBe(0); // one-per-day limit is used up
   });
 
+  it('drafts Thai jobs only, best fit first', async () => {
+    const add = (companyName: string, jobTitle: string, location: string) =>
+      createApplication(sql, { companyName, jobTitle, location, status: 'wishlist', contactMethod: { type: 'portal', value: `https://jobs.test/${companyName}` } });
+    await add('JuniorCo', 'Junior Full Stack Developer', 'กรุงเทพมหานคร');
+    await add('SeniorCo', 'Senior Full Stack Developer', 'Bangkok');
+    await add('AbroadCo', 'Junior Full Stack Developer', 'Remote (India)');
+    const run = (maxDailyDrafts: number) =>
+      getSettings(sql).then((s) => prepareApplicationDraftsStep.run({ sql, resumed: [], settings: { ...s, maxDailyDrafts }, now: new Date() }));
+    await run(1);
+    expect((await listOpenInbox(sql)).map((i) => i.companyName)).toEqual(['JuniorCo']);
+    await run(10);
+    expect((await listOpenInbox(sql)).map((i) => i.companyName)).toEqual(['JuniorCo', 'SeniorCo']);
+  });
+
   it('a closed posting is skipped, not drafted', async () => {
     const closed = await createApplication(sql, {
       companyName: 'GoneCo',
       jobTitle: 'Full Stack Engineer',
-      jobUrl: 'https://example.com/careers/gone',
+      jobUrl: 'https://example.com/careers/gone', location: 'Bangkok',
       status: 'wishlist',
       contactMethod: { type: 'form', value: 'https://example.com/careers/gone' },
     });
@@ -239,12 +253,12 @@ describe('Slice C: ATS Career Form Inspector & Draft Preparation', () => {
 
   it('a malformed job does not stop the rest of the batch', async () => {
     await createApplication(sql, {
-      companyName: 'Good',
+      companyName: 'Good', location: 'Bangkok',
       jobTitle: 'Full Stack Engineer',
       status: 'wishlist',
       contactMethod: { type: 'form', value: 'https://example.com/careers/good' },
     });
-    const bad = await createApplication(sql, { companyName: 'Bad', jobTitle: 'Full Stack Engineer', status: 'wishlist' });
+    const bad = await createApplication(sql, { companyName: 'Bad', location: 'Bangkok', jobTitle: 'Full Stack Engineer', status: 'wishlist' });
     await sql.query(`UPDATE job_applications SET contact_method = to_jsonb('{not json'::text) WHERE id = $1::uuid`, [bad.id]);
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const out = await prepareApplicationDraftsStep.run({ sql, resumed: [], settings: await getSettings(sql), now: new Date() });

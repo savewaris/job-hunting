@@ -12,6 +12,7 @@ export interface InboxItem {
   jobApplicationId: string | null;
   companyName: string | null;
   jobTitle: string | null;
+  location: string | null;
   kind: InboxKind;
   prompt: string;
   payload: Record<string, unknown>;
@@ -66,7 +67,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /** Columns of an InboxItem, read from `i` (inbox_items) and `a` (job_applications, LEFT JOINed). */
 const SELECT_COLS = `
-  i.id, i.job_application_id, a.company_name, a.job_title, i.kind, i.prompt, i.payload,
+  i.id, i.job_application_id, a.company_name, a.job_title, a.location, i.kind, i.prompt, i.payload,
   i.status, i.decision, i.answer, i.created_at, i.resolved_at`;
 
 interface Row {
@@ -74,6 +75,7 @@ interface Row {
   job_application_id: string | null;
   company_name: string | null;
   job_title: string | null;
+  location: string | null;
   kind: InboxKind;
   prompt: string;
   payload: Record<string, unknown> | string | null;
@@ -96,6 +98,7 @@ function toItem(r: Row): InboxItem {
     jobApplicationId: r.job_application_id,
     companyName: r.company_name,
     jobTitle: r.job_title,
+    location: r.location,
     kind: r.kind,
     prompt: r.prompt,
     payload: payload ?? {},
@@ -315,7 +318,7 @@ export async function getOpenApprovalContext(sql: Sql, id: string): Promise<Appr
       location: string | null;
     }
   >(
-    `SELECT ${SELECT_COLS}, a.job_description, a.requirements, a.location
+    `SELECT ${SELECT_COLS}, a.job_description, a.requirements
      FROM inbox_items i LEFT JOIN job_applications a ON a.id = i.job_application_id
      WHERE i.id = $1::uuid`,
     [id],

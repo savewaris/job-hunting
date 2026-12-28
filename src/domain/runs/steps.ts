@@ -10,7 +10,7 @@ import type { Settings } from "@/domain/settings/repo";
 import { isPostingLive } from "@/lib/liveness";
 import { discoverFromCompanyCareers } from "@/domain/companies/discover";
 import { generateMasterProfileCoverLetter } from "@/domain/tailoring/coverLetter";
-import { scoreFit } from "@/domain/scoring/fit";
+import { locationTier, scoreFit } from "@/domain/scoring/fit";
 import { factCheckLetter } from "@/domain/tailoring/factCheck";
 import { prepareCareerFormApplication } from "@/domain/ats/formFiller";
 
@@ -101,17 +101,29 @@ export const prepareApplicationDraftsStep: RunStep = {
            WHERE i.job_application_id = a.id
              AND (i.status = 'open' OR i.kind = 'approval')
          )
-       ORDER BY a.created_at DESC
-       LIMIT $1`,
-      [limit],
+       ORDER BY a.created_at DESC`,
     );
+    // Thai jobs only (owner's rule), best fit first; the stable sort keeps newest first within a score.
+    const jobs = candidates.rows
+      .filter((job) => locationTier(job.location ?? "") === 0)
+      .map((job) => ({
+        job,
+        fit: scoreFit({
+          jobTitle: job.job_title,
+          jobDescription: job.job_description,
+          requirements: job.requirements,
+          location: job.location,
+        }),
+      }))
+      .sort((a, b) => b.fit.score - a.fit.score)
+      .slice(0, limit);
 
     let drafted = 0;
     let parkedQuestions = 0;
     let captchaStopped = 0;
     let failed = 0;
 
-    for (const job of candidates.rows) {
+    for (const { job, fit } of jobs) {
       // One malformed job must not block the rest of the batch.
       try {
         const contactMethod =
@@ -178,7 +190,7 @@ export const prepareApplicationDraftsStep: RunStep = {
               preview: coverLetter.letter,
               filledFields: formOutcome.filledFields,
               usedAi: coverLetter.usedAi,
-              fit: scoreFit({ jobTitle: job.job_title, jobDescription: job.job_description, requirements: job.requirements, location: job.location }),
+              fit,
               factCheck: factCheckLetter(coverLetter.letter),
               embeddedLinks: coverLetter.embeddedLinks,
             },
@@ -203,11 +215,12 @@ export const prepareApplicationDraftsStep: RunStep = {
             : `Approve tailored cover letter & resume for ${job.company_name}?`,
           payload: {
             channel: isEmail ? "email" : "career_form",
+            portal: isPortal || undefined,
             recipientEmail: isEmail ? contactMethod?.value : undefined,
             applyUrl: applyUrl || undefined,
             preview: coverLetter.letter,
             usedAi: coverLetter.usedAi,
-            fit: scoreFit({ jobTitle: job.job_title, jobDescription: job.job_description, requirements: job.requirements, location: job.location }),
+            fit,
             factCheck: factCheckLetter(coverLetter.letter),
             embeddedLinks: coverLetter.embeddedLinks,
           },

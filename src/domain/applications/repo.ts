@@ -1,3 +1,4 @@
+import { scoreFit } from '@/domain/scoring/fit';
 import type { Sql } from '@/lib/sql';
 import { ConflictError, NotFoundError } from '@/lib/errors';
 import {
@@ -16,6 +17,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 /** Columns of an Application, read from a relation aliased `a`. Dates come back as text. */
 const SELECT_COLS = `
   a.id, a.company_name, a.job_title, a.job_url, a.location, a.salary_range, a.status,
+  a.job_description, a.requirements,
   a.source, a.external_id, a.applied_date::text AS applied_date,
   a.status_changed_at, a.first_response_at, a.interviewed_at, a.offered_at, a.created_at,
   EXISTS (
@@ -29,6 +31,8 @@ interface Row {
   job_url: string | null;
   location: string | null;
   salary_range: string | null;
+  job_description: string | null;
+  requirements: string[] | null;
   status: ApplicationStatus;
   source: string | null;
   external_id: string | null;
@@ -64,6 +68,12 @@ function toApplication(r: Row): Application {
     offeredAt: iso(r.offered_at),
     createdAt: iso(r.created_at) as string,
     needsInput: r.needs_input,
+    fit: scoreFit({
+      jobTitle: r.job_title,
+      jobDescription: r.job_description,
+      requirements: r.requirements,
+      location: r.location,
+    }).score,
   };
 }
 

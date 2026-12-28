@@ -231,7 +231,7 @@ ${ctx.currentDraft ? `CURRENT DRAFT TO REFINE:\n${ctx.currentDraft}\n` : ''}
 ${ctx.refineInstruction ? `USER REFINEMENT INSTRUCTION:\n${ctx.refineInstruction}\n` : ''}
 
 STRICT REQUIREMENTS:
-1. Reference concrete facts from the Master Profile: Mahidol University B.Sc. in Database & Intelligence Systems, GISTDA Data Analyst Internship, relevant portfolio projects (such as Personal Planner, Agent Second Brain, or Hexagonal Architecture), and real technical skills.
+1. Reference concrete facts from the Master Profile: Mahidol University B.Sc. in Database & Intelligence Systems, GISTDA Data Analyst Internship, relevant portfolio projects (such as Tiddy Studio, Personal Planner, Agent Second Brain, or Hexagonal Architecture), and real technical skills.
 2. Explicitly embed the full Personal Website link (${contact.website}) and GitHub link (${contact.github}) inside the letter and/or sign-off so the employer can click them directly.
 3. Keep the tone natural, confident, and concise (around 160–220 words unless the user instruction asks otherwise).
 4. Output ONLY the cover letter text (no markdown code fences or commentary).
