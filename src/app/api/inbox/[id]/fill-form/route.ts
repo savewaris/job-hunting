@@ -29,6 +29,10 @@ export async function POST(
         ? (JSON.parse(row.contact_method) as { type?: string; value?: string })
         : row?.contact_method;
 
+    if (cm?.type === 'portal') {
+      return fail('Job boards do not allow bots. Open the job page and apply there yourself', 400);
+    }
+
     const applyUrl =
       (typeof ctx.item.payload.applyUrl === 'string' && ctx.item.payload.applyUrl) ||
       cm?.value ||

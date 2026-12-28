@@ -125,12 +125,15 @@ export const prepareApplicationDraftsStep: RunStep = {
           contactMethod?.type === "email" && Boolean(contactMethod.value);
         const applyUrl = contactMethod?.value || job.job_url || "";
 
-        if (job.job_url && !(await isPostingLive(job.job_url))) {
+        // Job boards forbid bots: never open or fill a portal page, only draft the letter.
+        const isPortal = contactMethod?.type === "portal";
+
+        if (!isPortal && job.job_url && !(await isPostingLive(job.job_url))) {
           await skipApplication(ctx.sql, job.id, "other", "Posting is closed");
           continue;
         }
 
-        if (!isEmail && applyUrl) {
+        if (!isEmail && !isPortal && applyUrl) {
           const formOutcome = await prepareCareerFormApplication(ctx.sql, {
             id: job.id,
             companyName: job.company_name,
