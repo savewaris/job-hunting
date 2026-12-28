@@ -226,7 +226,7 @@ describe('Slice C: ATS Career Form Inspector & Draft Preparation', () => {
     await sql.query('DELETE FROM target_companies');
     await createApplication(sql, { companyName: 'Repost Co', jobTitle: 'Backend Engineer', status: 'wishlist' });
     const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
-      new Response(JSON.stringify({ jobs: [{ id: 99, title: 'backend engineer', absolute_url: 'https://boards.greenhouse.io/repostco/jobs/99', location: { name: 'Remote' }, content: '' }, { id: 100, title: 'Full Stack Engineer', absolute_url: 'https://boards.greenhouse.io/repostco/jobs/100', location: { name: 'Remote' }, content: '' }] })),
+      new Response(JSON.stringify({ jobs: [{ id: 99, title: 'backend engineer', absolute_url: 'https://boards.greenhouse.io/repostco/jobs/99', location: { name: 'Bangkok' }, content: '' }, { id: 100, title: 'Full Stack Engineer', absolute_url: 'https://boards.greenhouse.io/repostco/jobs/100', location: { name: 'Bangkok' }, content: '' }] })),
     );
     await addTargetCompany(sql, { name: 'Repost Co', careersUrl: 'https://boards.greenhouse.io/repostco' });
     const summary = await discoverFromCompanyCareers(sql, 5);

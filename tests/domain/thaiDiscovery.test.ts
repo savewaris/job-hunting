@@ -38,21 +38,21 @@ describe('Thai-aware role classification', () => {
   });
 });
 
-describe('Bangkok-first discovery', () => {
+describe('Thailand-only discovery', () => {
   it('locationTier is 0 for Bangkok/Thailand locations and 1 otherwise', () => {
     expect(locationTier('Bangkok, Thailand')).toBe(0);
     expect(locationTier('กรุงเทพมหานคร')).toBe(0);
     expect(locationTier('Remote (Worldwide)')).toBe(1);
   });
 
-  it('a Bangkok role wins the quota over remote roles from a company that sorts first', async () => {
+  it('saves only the Bangkok role, even with quota left', async () => {
     await sql.query('DELETE FROM target_companies');
     const job = (id: number, title: string, loc: string, slug: string) => ({
       id,
       title,
       absolute_url: `https://boards.greenhouse.io/${slug}/jobs/${id}`,
       location: { name: loc },
-      content: '',
+      content: 'We also have an office in Bangkok, Thailand.',
     });
     const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = String(input);
@@ -63,11 +63,17 @@ describe('Bangkok-first discovery', () => {
     });
     await addTargetCompany(sql, { name: 'Aardvark Remote', careersUrl: 'https://boards.greenhouse.io/aardvark' });
     await addTargetCompany(sql, { name: 'Bangkok Co', careersUrl: 'https://boards.greenhouse.io/bangkokco' });
-    const summary = await discoverFromCompanyCareers(sql, 1);
+    const summary = await discoverFromCompanyCareers(sql, 10);
     spy.mockRestore();
     expect(summary.discovered).toBe(1);
     const rows = await sql.query<{ company_name: string }>('SELECT company_name FROM job_applications');
     expect(rows.rows.map((r) => r.company_name)).toEqual(['Bangkok Co']);
+  });
+
+  it('does not guess Bangkok when neither the card nor the company names a place', () => {
+    const company = { name: 'No Hint', careersUrl: 'https://example.com/careers', locationHint: null } as TargetCompany;
+    const [role] = parseDirectCareerHtml('<a href="/jobs/1">Full Stack Developer</a>', company);
+    expect(locationTier(role.location)).toBe(1);
   });
 
   it('saveDiscoveredRole reports created then duplicate for the same role', async () => {

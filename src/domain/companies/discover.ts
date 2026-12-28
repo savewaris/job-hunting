@@ -55,7 +55,7 @@ export function classifyRoleStatus(
 
 const BANGKOK_RE = /\b(bangkok|thailand)\b|กรุงเทพ|ประเทศไทย/i;
 
-/** 0 = Bangkok/Thailand (searched first), 1 = anywhere else the filters allow. */
+/** 0 = Bangkok/Thailand (the only tier discovery saves), 1 = anywhere else. */
 export function locationTier(location: string): 0 | 1 {
   return BANGKOK_RE.test(location) ? 0 : 1;
 }
@@ -355,7 +355,7 @@ export function parseDirectCareerHtml(html: string, company: TargetCompany): Dis
           const loc =
             item.jobLocation?.address?.addressLocality ||
             company.locationHint ||
-            'Bangkok / Remote';
+            '';
           const desc = stripHtml(item.description ?? '');
           if (classifyRoleStatus(title, loc, desc) === 'ignore') continue;
           const jobUrl = new URL(item.url || company.careersUrl, company.careersUrl).toString();
@@ -393,7 +393,7 @@ export function parseDirectCareerHtml(html: string, company: TargetCompany): Dis
     // A Bangkok/Thailand tag is the location. A card that names a foreign place (title or tags) and no
     // Thai one is dropped (location = those words, which the filter rejects). Otherwise trust the
     // company's location hint, as before: most cards carry no location tag at all.
-    const hint = company.locationHint ?? 'Bangkok / Remote';
+    const hint = company.locationHint ?? '';
     const thaiTag = tags.find((t) => BANGKOK_RE.test(t));
     const foreign = [text, ...tags].filter((t) => FOREIGN_PLACE_RE.test(t));
     const cardLocation = thaiTag ?? (foreign.length > 0 ? foreign.join(' · ') : hint);
@@ -446,22 +446,20 @@ export async function discoverFromCompanyCareers(
 
   // Scan every company first, then take roles round-robin, so one company with many
   // openings cannot use the whole quota and starve the others.
-  // Bangkok/Thailand roles (tier 0) fill the quota before any other role (tier 1).
+  // Only roles located in Bangkok/Thailand are saved (owner's rule, 2026-12-29).
   type Entry = { role: DiscoveredRole; status: ApplicationStatus };
-  const tiers: Array<Array<Entry[]>> = [[], []];
+  const queues: Entry[][] = [];
   for (const company of companies) {
     companiesScanned += 1;
     try {
       const roles = await scanCompanyCareers(company);
       await recordCompanyScanResult(sql, company.id, roles.length, null);
-      const byTier: Entry[][] = [[], []];
+      const queue: Entry[] = [];
       for (const role of roles) {
         const status = classifyRoleStatus(role.jobTitle, role.location, role.jobDescription);
-        if (status !== 'ignore') byTier[locationTier(role.location)].push({ role, status });
+        if (status !== 'ignore' && locationTier(role.location) === 0) queue.push({ role, status });
       }
-      byTier.forEach((queue, tier) => {
-        if (queue.length > 0) tiers[tier].push(queue);
-      });
+      queues.push(queue);
     } catch (err) {
       errors += 1;
       const msg = err instanceof Error ? err.message : 'Scan failed';
@@ -469,23 +467,21 @@ export async function discoverFromCompanyCareers(
     }
   }
 
-  for (const queues of tiers) {
-    for (let round = 0; discovered < maxNewRoles; round++) {
-      let tookAny = false;
-      for (const queue of queues) {
-        const entry = queue[round];
-        if (!entry) continue;
-        tookAny = true;
-        if (discovered >= maxNewRoles) break;
-        try {
-          if ((await saveDiscoveredRole(sql, entry.role, entry.status)) === 'created') discovered += 1;
-          else skippedDuplicates += 1;
-        } catch {
-          errors += 1;
-        }
+  for (let round = 0; discovered < maxNewRoles; round++) {
+    let tookAny = false;
+    for (const queue of queues) {
+      const entry = queue[round];
+      if (!entry) continue;
+      tookAny = true;
+      if (discovered >= maxNewRoles) break;
+      try {
+        if ((await saveDiscoveredRole(sql, entry.role, entry.status)) === 'created') discovered += 1;
+        else skippedDuplicates += 1;
+      } catch {
+        errors += 1;
       }
-      if (!tookAny) break;
     }
+    if (!tookAny) break;
   }
 
   return { companiesScanned, discovered, skippedDuplicates, errors };
