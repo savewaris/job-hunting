@@ -1,6 +1,6 @@
 /**
- * Reads new Gmail messages once a day, read-only: job alerts become jobs, and the subjects of
- * interview and test emails go to Discord. Safe to run every hour; a finished part waits for tomorrow.
+ * Reads new Gmail messages once a day, read-only: job alerts become jobs, and
+ * interview and test emails are listed on Discord with their next date. Safe to run every hour; a finished part waits for tomorrow.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -9,7 +9,14 @@ import { pathToFileURL } from 'node:url';
 import { ImapFlow } from 'imapflow';
 import { simpleParser } from 'mailparser';
 import { ingestAlertEmail, type AlertSource } from '../src/domain/jobs/alertEmail';
-import { appIsOpen, REPLY_QUERY, runDaily, type SyncState } from '../src/domain/jobs/gmailSync';
+import {
+  appIsOpen,
+  nextDateIn,
+  reminderLabel,
+  REPLY_QUERY,
+  runDaily,
+  type SyncState,
+} from '../src/domain/jobs/gmailSync';
 import { getDb } from '../src/lib/sql';
 import { loadEnv } from './loadEnv';
 
@@ -58,22 +65,29 @@ async function find(mail: ImapFlow, query: string, afterUid: number): Promise<nu
   return uids.filter((uid) => uid > afterUid);
 }
 
-async function sendReplies(mail: ImapFlow, afterUid: number): Promise<void> {
-  const uids = await find(mail, REPLY_QUERY, afterUid);
-  const lines: string[] = [];
+/** Every matching email still in the inbox is sent again each day; archiving it in Gmail means "done". */
+async function sendReminders(mail: ImapFlow): Promise<void> {
+  const uids = await mail.search({ gmraw: `${REPLY_QUERY} newer_than:90d` }, { uid: true });
+  if (!uids) throw new Error('Gmail search failed');
+  const lines = new Set<string>();
   if (uids.length) {
-    for await (const { envelope } of mail.fetch(uids, { envelope: true }, { uid: true })) {
-      const from = envelope?.from?.[0];
-      const day = envelope?.date ? new Date(envelope.date).toLocaleDateString('sv') : '';
-      lines.push(
-        `${day} ${(from?.name || from?.address || '').slice(0, 40)}: ${(envelope?.subject ?? '').slice(0, 100)}`,
-      );
+    for await (const { source } of mail.fetch(uids, { source: true }, { uid: true })) {
+      if (!source) continue;
+      const { subject = '', text = '', from, date } = await simpleParser(source);
+      const sentDay = date ? date.toLocaleDateString('sv') : today;
+      const label = reminderLabel(nextDateIn(`${subject}\n${text}`, sentDay, today), sentDay, today);
+      const sender = from?.value[0]?.name || from?.value[0]?.address || '';
+      if (label) lines.add(`${label} | ${sender.slice(0, 40)}: ${subject.slice(0, 85)}`);
     }
   }
-  for (let i = 0; i < lines.length; i += PER_MESSAGE) {
-    await notify('Possible interview or test email: check your Gmail', lines.slice(i, i + PER_MESSAGE));
+  const sorted = Array.from(lines).sort();
+  for (let i = 0; i < sorted.length; i += PER_MESSAGE) {
+    await notify(
+      'Interview and test emails to handle. Check the date in the email. Finished? Archive it in Gmail and this stops.',
+      sorted.slice(i, i + PER_MESSAGE),
+    );
   }
-  console.log(`interview or test emails: ${lines.length}`);
+  console.log(`interview or test reminders: ${sorted.length}`);
 }
 
 async function saveAlerts(mail: ImapFlow, afterUid: number): Promise<void> {
@@ -110,7 +124,7 @@ async function sync(state: SyncState): Promise<void> {
   try {
     const { uidNext } = await mail.mailboxOpen('INBOX', { readOnly: true });
     const newest = uidNext - 1;
-    if (await runDaily(state, 'replies', today, newest, (uid) => sendReplies(mail, uid))) saveState(state);
+    if (await runDaily(state, 'replies', today, newest, () => sendReminders(mail))) saveState(state);
     if (appIsOpen(runningNodeCommands())) {
       console.log('job-hunting is open, so job alerts wait for the next run');
     } else if (await runDaily(state, 'alerts', today, newest, (uid) => saveAlerts(mail, uid))) {
