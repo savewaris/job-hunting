@@ -13,6 +13,7 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "db:import-legacy": "tsx scripts/import-legacy-jobs.ts",
     "db:seed-dev": "tsx scripts/seed-dev.ts",
+    "gmail:sync": "tsx scripts/gmail-sync.ts",
     "mcp": "tsx src/mcp/main.ts"
   },
   "dependencies": {
@@ -20,7 +21,9 @@
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@react-pdf/renderer": "^4.9.0",
     "cheerio": "^1.0.0-rc.12",
+    "imapflow": "^2.15.2",
     "lucide-react": "^0.428.0",
+    "mailparser": "^3.15.16",
     "next": "^14.2.5",
     "nodemailer": "^10.0.1",
     "pg": "^8.23.1",
@@ -32,6 +35,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.15",
+    "@types/mailparser": "^3.9.0",
     "@types/node": "20.19.43",
     "@types/pg": "^8.23.1",
     "@types/react": "18.3.31",
