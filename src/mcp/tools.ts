@@ -13,8 +13,8 @@ import { getSettings, type Settings } from '@/domain/settings/repo';
 import { listOpenInbox } from '@/domain/inbox/repo';
 import { listRecentRuns, type Run } from '@/domain/runs/repo';
 import { computeMetrics, type Metrics } from '@/domain/metrics/compute';
-import { scoreFit, type FitResult } from '@/domain/scoring/fit';
-import { discoverFromCompanyCareers, locationTier } from '@/domain/companies/discover';
+import { locationTier, scoreFit, type FitResult } from '@/domain/scoring/fit';
+import { discoverFromCompanyCareers } from '@/domain/companies/discover';
 import { startRun } from '@/domain/runs/orchestrator';
 import { fullPipelineSteps, prepareApplicationDraftsStep, resumeAnsweredInbox } from '@/domain/runs/steps';
 

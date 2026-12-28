@@ -23,6 +23,7 @@ function app(over: Partial<Application> = {}): Application {
     offeredAt: null,
     createdAt: new Date(2026, 9, 1, 9, 0, 0).toISOString(),
     needsInput: false,
+    fit: 3,
     ...over,
   };
 }

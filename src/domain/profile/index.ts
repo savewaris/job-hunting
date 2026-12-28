@@ -1,8 +1,20 @@
 import masterProfileData from './master-profile.json';
-import { MasterProfile } from '@/types/profile';
+import { MasterProfile, Project } from '@/types/profile';
+
+// Kept here, not in master-profile.json: the profile sync rewrites that file from the website database.
+const EXTRA_PROJECTS: Project[] = [
+  {
+    title: 'Tiddy Studio — NFC Music Tag App',
+    description:
+      'Mobile app that writes a shared song link onto an NFC tag, so tapping the tag with a phone opens the song. Built with React Native and Expo in TypeScript, with share-sheet input, NFC writing and Jest tests, and tested on a real Android phone. Not yet released on Google Play.',
+    tags: 'React Native, Expo, TypeScript, NFC, Jest, Android',
+    demoUrl: 'https://savewaris.github.io/tiddy',
+  },
+];
 
 export function getMasterProfile(): MasterProfile {
-  return masterProfileData as MasterProfile;
+  const profile = masterProfileData as MasterProfile;
+  return { ...profile, projects: [...EXTRA_PROJECTS, ...profile.projects] };
 }
 
 export function getTargetSkills(): string[] {

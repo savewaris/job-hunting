@@ -15,6 +15,14 @@ describe('scoreFit', () => {
     expect(r.confidence).toBe('high');
   });
 
+  it('reads Thai titles and places, and ranks junior over plain over senior and internships', () => {
+    const score = (jobTitle: string, jobDescription = '') => scoreFit({ jobTitle, jobDescription, location: 'กรุงเทพมหานคร' }).score;
+    expect(score('โปรแกรมเมอร์', 'ยินดีรับนักศึกษาจบใหม่')).toBe(4);
+    expect(score('Programmer')).toBe(3);
+    expect(score('Senior Programmer')).toBe(1);
+    expect(score('Software Engineer Internship')).toBe(1);
+  });
+
   it('gives an unrelated title with no text the floor score and low confidence', () => {
     const r = scoreFit({ jobTitle: 'Plumber', location: 'Chiang Mai' });
     expect(r).toMatchObject({ score: 1, confidence: 'low' });

@@ -82,6 +82,7 @@ describe('ingestAlertEmail', () => {
       companyName: 'Portal Co',
       jobTitle: 'Web Developer',
       jobUrl: 'https://url.jobsdb.com/link/1',
+      location: 'Bangkok',
       status: 'wishlist',
       contactMethod: { type: 'portal', value: 'https://url.jobsdb.com/link/1' },
     });

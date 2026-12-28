@@ -27,16 +27,14 @@ async function syncProfile() {
     throw new Error(`PersonalWebsite not found at: ${personalWebsiteDir}`);
   }
 
+  // The database URL lives only in PersonalWebsite/.env, never in this (public) repo.
+  delete process.env.DATABASE_URL;
+  process.loadEnvFile(path.join(personalWebsiteDir, '.env'));
+
   // Load PrismaClient from PersonalWebsite
   const personalRequire = createRequire(path.join(personalWebsiteDir, 'package.json'));
   const { PrismaClient } = personalRequire('@prisma/client');
-  const prisma = new PrismaClient({
-    datasources: {
-      db: {
-        url: "postgresql://neondb_owner:npg_49cPkGxAiqab@ep-red-glitter-ah9gi9dz-pooler.c-3.us-east-1.aws.neon.tech/neondb?sslmode=require"
-      }
-    }
-  });
+  const prisma = new PrismaClient({ datasources: { db: { url: process.env.DATABASE_URL } } });
 
   try {
     console.log(`Connecting to Neon PostgreSQL database...`);

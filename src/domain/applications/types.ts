@@ -37,6 +37,8 @@ export interface Application {
   offeredAt: string | null;
   createdAt: string;
   needsInput: boolean;
+  /** 1 (poor) to 5 (strong), see scoreFit. */
+  fit: number;
 }
 
 export interface CreateApplicationInput {
