@@ -8,6 +8,12 @@ const EXTRA_PROJECTS: Project[] = [
     description:
       'Mobile app that writes a shared song link onto an NFC tag, so tapping the tag with a phone opens the song. Built with React Native and Expo in TypeScript, with share-sheet input, NFC writing and Jest tests, and tested on a real Android phone. Not yet released on Google Play.',
     tags: 'React Native, Expo, TypeScript, NFC, Jest, Android',
+  },
+  {
+    title: 'Tiddy Song Links — Open a Song in Any Music App',
+    description:
+      'Public web page behind the Tiddy tags. The person picks Spotify, Apple Music or YouTube Music once, and the page remembers the choice and opens the song in that app. Live, and confirmed with real tag taps on an Android phone.',
+    tags: 'JavaScript, HTML, CSS, GitHub Pages, Deep Links',
     demoUrl: 'https://savewaris.github.io/tiddy',
   },
 ];
